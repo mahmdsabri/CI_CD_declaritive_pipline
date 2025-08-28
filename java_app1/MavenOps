@@ -1,0 +1,28 @@
+// src/org/iti/ops/MavenOps.groovy
+package org.iti.ops
+
+class MavenOps implements Serializable {
+    def steps
+    
+    MavenOps(steps) {
+        this.steps = steps
+    }
+    
+    def buildProject(Map config = [:]) {
+        steps.echo "Starting Maven build process..."
+        steps.sh "mvn -f ${config.pomFile ?: 'pom.xml'} ${config.goals ?: 'clean package'}"
+        steps.echo "Maven build process completed successfully"
+    }
+    
+    def runTests(Map config = [:]) {
+        steps.echo "Running Maven tests..."
+        steps.sh "mvn -f ${config.pomFile ?: 'pom.xml'} test"
+        steps.echo "Maven tests completed"
+    }
+    
+    def installDependencies(Map config = [:]) {
+        steps.echo "Installing Maven dependencies..."
+        steps.sh "mvn -f ${config.pomFile ?: 'pom.xml'} dependency:resolve"
+        steps.echo "Maven dependencies installed"
+    }
+}

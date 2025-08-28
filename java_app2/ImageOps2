@@ -1,0 +1,45 @@
+// src/org/iti/ops/ImageOps.groovy
+package org.iti.ops
+
+class ImageOps implements Serializable {
+    def steps
+    
+    ImageOps(steps) {
+        this.steps = steps
+    }
+    
+    def loginRegistry(Map config = [:]) {
+        def credentialsId = config.credentialsId ?: 'docker-registry'
+        if (credentialsId && credentialsId != '') {
+            steps.withCredentials([
+                steps.usernamePassword(
+                    credentialsId: credentialsId,
+                    usernameVariable: 'REGISTRY_USER',
+                    passwordVariable: 'REGISTRY_PASS'
+                )
+            ]) {
+                steps.sh "echo \$REGISTRY_PASS | docker login -u \$REGISTRY_USER --password-stdin ${config.registry ?: 'docker.io'}"
+            }
+            steps.echo "Successfully logged into registry Docker Hub"
+        } else {
+            steps.echo "No credentials provided, skipping registry login"
+        }
+    }
+    
+    def buildAndPush(Map config = [:]) {
+        steps.echo "Starting image build and push process..."
+        
+        // Build image
+        def fullImageName = "${config.imageName}:${config.imageTag}"
+        steps.sh "docker build -t ${fullImageName} -f ${config.dockerfile ?: 'Dockerfile'} ${config.context ?: '.'}"
+        
+        // Push image if configured
+        if (config.push) {
+            def registryImageName = "${config.registry ?: 'docker.io'}/${config.namespace ?: ''}/${config.imageName}:${config.imageTag}"
+            steps.sh "docker tag ${fullImageName} ${registryImageName}"
+            steps.sh "docker push ${registryImageName}"
+        }
+        
+        steps.echo "Image build and push process completed successfully"
+    }
+}
